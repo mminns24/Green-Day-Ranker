@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Green Day 5-Song Ranker</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f6f7fb; color: #111; }
+    .wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.08); padding: 18px; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    p { margin: 6px 0 0; color: #444; }
+    .row { display:flex; flex-wrap: wrap; gap: 10px; align-items:center; }
+    button {
+      border: 0; border-radius: 12px; padding: 10px 14px; cursor: pointer;
+      background: #111; color: #fff; font-weight: 700;
+    }
+    button.secondary { background: #e9ecf6; color:#111; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+    .item {
+      display:flex; align-items:center; justify-content: space-between; gap: 12px;
+      border: 1px solid #e6e6ef; border-radius: 14px; padding: 12px 12px;
+      background: #fff;
+    }
+    .left { display:flex; align-items:center; gap: 10px; min-width: 0; }
+    .badge {
+      width: 34px; height: 34px; border-radius: 10px; display:grid; place-items:center;
+      background:#111; color:#fff; font-weight: 900; flex: 0 0 auto;
+    }
+    .title { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .handle { color:#666; font-weight: 900; user-select:none; }
+    .hint { font-size: 13px; color:#666; margin-top: 10px; }
+    .footer { display:flex; gap: 10px; flex-wrap: wrap; align-items:center; justify-content: space-between; }
+    canvas { display:none; }
+    .preview {
+      margin-top: 12px; border-radius: 16px; overflow:hidden; border: 1px solid #e6e6ef;
+      background:#fff;
+    }
+    .preview img { width: 100%; display:block; }
+    .pill {
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 8px 12px; border-radius: 999px; background:#f3f4fb; border:1px solid #e6e6ef;
+      font-weight: 650; color:#222;
+    }
+    .tiny { font-size: 12px; color:#666; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Green Day — 5-Song Ranker</h1>
+      <p>Click “Get 5 random songs”, drag them into your order, then lock it in to download a PNG.</p>
+
+      <div class="row" style="margin-top:12px">
+        <button id="pickBtn">Get 5 random songs</button>
+        <button id="lockBtn" class="secondary" disabled>Lock in ranking</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <span class="pill"><span class="tiny">Current 5</span> <span id="countLabel">0</span>/5</span>
+        <span class="pill"><span class="tiny">Pool remaining</span> <span id="poolLabel">0</span></span>
+        <span class="pill"><span class="tiny">Total songs</span> <span id="totalLabel">0</span></span>
+      </div>
+
+      <div class="hint">Tip: Drag by the “≡” handle.</div>
+    </div>
+
+    <div class="card">
+      <ul id="rankList" class="list" aria-label="Ranking list"></ul>
+
+      <div id="downloadArea" style="display:none; margin-top:14px;">
+        <div class="row">
+          <a id="downloadLink" download="green-day-ranking.png"><button>Download PNG</button></a>
+          <button id="newFiveBtn" class="secondary">Pick another 5</button>
+        </div>
+        <div class="preview" id="previewBox" style="display:none;">
+          <img id="previewImg" alt="Ranking preview">
+        </div>
+      </div>
+
+      <canvas id="renderCanvas" width="1400" height="820"></canvas>
+    </div>
+  </div>
+
+  <script>
+    // --- SONG LIST (extracted from your paste; album headers ignored) ---
+    const ALL_SONGS = [
+      "16",
+      "80",
+      "86",
+      "1981",
+      "2000 Light Years Away",
+      "21 Guns",
+      "21st Century Breakdown",
+      "99 Revolutions",
+      "8th Avenue Serenade",
+      "A Little Boy Named Train",
+      "All by Myself",
+      "All the Time",
+      "Amanda",
+      "American Eulogy",
+      "American Idiot",
+      "Angel Blue",
+      "Android",
+      "Armatage Shanks",
+      "Are We the Waiting",
+      "Ashley",
+      "Bab’s Uvula Who?",
+      "Baby Eyes",
+      "Bang Bang",
+      "Basket Case",
+      "Before the Lobotomy",
+      "Best Thing in Town",
+      "Blood, Sex and Booze",
+      "Bobby Sox",
+      "Boulevard of Broken Dreams",
+      "Brain Stew",
+      "Brat",
+      "Brutal Love",
+      "Bouncing Off the Wall",
+      "Carpe Diem",
+      "Castaway",
+      "Chump",
+      "Christie Road",
+      "Christian’s Inferno",
+      "Church on Sunday",
+      "Coming Clean",
+      "Coma City",
+      "Corvette Summer",
+      "Deadbeat Holiday",
+      "Desensitized",
+      "Dirty Rotten Bastards",
+      "Disappearing Boy",
+      "Dominated Love Slave",
+      "Do Da Da",
+      "Don’t Want to Fall in Love",
+      "Drama Queen",
+      "Dry Ice",
+      "Dilemma",
+      "Dookie",
+      "East Jesus Nowhere",
+      "Emenius Sleepus",
+      "Extraordinary Girl",
+      "F.O.D.",
+      "Fancy Sauce",
+      "Fashion Victim",
+      "Fell for You",
+      "Fire, Ready, Aim",
+      "Forever Now",
+      "Fuck Time",
+      "Give Me Novacaine",
+      "Good Riddance (Time of Your Life)",
+      "Goodnight Adeline",
+      "Going to Pasalacqua",
+      "Graffitia",
+      "Green Day",
+      "Geek Stink Breath",
+      "Give Me Novacaine",
+      "Ha Ha You’re Dead",
+      "Having a Blast",
+      "Haushinka",
+      "Hitchin’ a Ride",
+      "Hold On",
+      "Holiday",
+      "Homecoming",
+      "Horseshoes and Handgrenades",
+      "I Was a Teenage Teenager",
+      "I Was There",
+      "In the End",
+      "Jackass",
+      "Jaded",
+      "Jesus of Suburbia",
+      "Jinx",
+      "Junkies on a High",
+      "Kill the DJ",
+      "King for a Day",
+      "Know Your Enemy",
+      "Kill the DJ",
+      "Lady Cobra",
+      "Last Night on Earth",
+      "Last of the American Girls",
+      "Last Ride In",
+      "Lazy Bones",
+      "Letterbomb",
+      "Let Yourself Go",
+      "Living in the ’20s",
+      "Longview",
+      "Loss of Control",
+      "Look Ma, No Brains!",
+      "Macy’s Day Parade",
+      "Makeout Party",
+      "Meet Me on the Roof",
+      "Misery",
+      "Missing You",
+      "Minority",
+      "Murder City",
+      "Nuclear Family",
+      "Nice Guys Finish Last",
+      "Nightlife",
+      "No One Knows",
+      "No Pride",
+      "Oh Love",
+      "Oh Yeah!",
+      "One Eyed Bastard",
+      "One for the Razorbacks",
+      "One of My Lies",
+      "Only of You",
+      "On the Wagon",
+      "Ordinary World",
+      "Outlaws",
+      "Outsider",
+      "Panic Song",
+      "Peacemaker",
+      "Platypus (I Hate You)",
+      "Private Ale",
+      "Prosthetic Head",
+      "Pulling Teeth",
+      "Redundant",
+      "Reject",
+      "Rest",
+      "Restless Heart Syndrome",
+      "Revolution Radio",
+      "Road to Acceptance",
+      "Rotting",
+      "Rusty James",
+      "Saviors",
+      "Sassafras Roots",
+      "Scattered",
+      "Scumbag",
+      "See the Light",
+      "See You Tonight",
+      "Sex, Drugs & Violence",
+      "She",
+      "She’s a Rebel",
+      "Shenanigans",
+      "Song of the Century",
+      "Somewhere Now",
+      "Stop When the Red Lights Flash",
+      "Strange Days Are Here to Stay",
+      "Stray Heart",
+      "Stab You in the Heart",
+      "Stay the Night",
+      "Still Breathing",
+      "Stuck with Me",
+      "Stuart and the Ave.",
+      "Sugar Youth",
+      "Suffocate",
+      "Suzie Chapstick",
+      "Sweet 16",
+      "Sweet Children",
+      "Take Back",
+      "Take the Money and Crawl",
+      "The American Dream Is Killing Me",
+      "The Forgotten",
+      "The One I Want",
+      "The Grouch",
+      "The Static Age",
+      "Tight Wad Hill",
+      "Too Dumb to Die",
+      "Troubled Times",
+      "Troublemaker",
+      "Tired of Waiting for You",
+      "Uptight",
+      "Walking Alone",
+      "Walking Contradiction",
+      "Walk Away",
+      "Wake Me Up When September Ends",
+      "Warning",
+      "Welcome to Paradise",
+      "Westbound Sign",
+      "Whatsername",
+      "Who Wrote Holden Caulfield?",
+      "Words I Might Have Ate",
+      "Worry Rock",
+      "Wow! That’s Loud",
+      "X-Kid",
+      "You Lied",
+      "Youngblood",
+      "¡Viva la Gloria!",
+      "¿Viva la Gloria? (Little Girl)"
+    ];
+
+    // Deduplicate while preserving order
+    const SONGS = (() => {
+      const seen = new Set();
+      const out = [];
+      for (const s of ALL_SONGS) {
+        const t = String(s).trim();
+        if (!t) continue;
+        if (seen.has(t)) continue;
+        seen.add(t);
+        out.push(t);
+      }
+      return out;
+    })();
+
+    // state
+    let pool = [];
+    let currentFive = [];
+    let locked = false;
+
+    const el = {
+      pickBtn: document.getElementById("pickBtn"),
+      lockBtn: document.getElementById("lockBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      newFiveBtn: document.getElementById("newFiveBtn"),
+      list: document.getElementById("rankList"),
+      countLabel: document.getElementById("countLabel"),
+      poolLabel: document.getElementById("poolLabel"),
+      totalLabel: document.getElementById("totalLabel"),
+      downloadArea: document.getElementById("downloadArea"),
+      downloadLink: document.getElementById("downloadLink"),
+      canvas: document.getElementById("renderCanvas"),
+      previewBox: document.getElementById("previewBox"),
+      previewImg: document.getElementById("previewImg"),
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function resetAll() {
+      pool = shuffle(SONGS);
+      currentFive = [];
+      locked = false;
+      el.list.innerHTML = "";
+      el.lockBtn.disabled = true;
+      el.downloadArea.style.display = "none";
+      el.previewBox.style.display = "none";
+      el.previewImg.src = "";
+      el.totalLabel.textContent = String(SONGS.length);
+      updateLabels();
+    }
+
+    function updateLabels() {
+      el.countLabel.textContent = String(currentFive.length);
+      el.poolLabel.textContent = String(pool.length);
+    }
+
+    function pickFive() {
+      locked = false;
+      el.downloadArea.style.display = "none";
+      el.previewBox.style.display = "none";
+      el.previewImg.src = "";
+
+      if (pool.length < 5) pool = shuffle(SONGS);
+      currentFive = pool.splice(0, 5);
+      renderList();
+      el.lockBtn.disabled = false;
+      updateLabels();
+    }
+
+    function renderList() {
+      el.list.innerHTML = "";
+      currentFive.forEach((name, idx) => {
+        const li = document.createElement("li");
+        li.className = "item";
+        li.draggable = true;
+
+        const left = document.createElement("div");
+        left.className = "left";
+
+        const badge = document.createElement("div");
+        badge.className = "badge";
+        badge.textContent = String(idx + 1);
+
+        const title = document.createElement("div");
+        title.className = "title";
+        title.textContent = name;
+
+        left.appendChild(badge);
+        left.appendChild(title);
+
+        const handle = document.createElement("div");
+        handle.className = "handle";
+        handle.textContent = "≡";
+
+        li.appendChild(left);
+        li.appendChild(handle);
+        el.list.appendChild(li);
+      });
+
+      attachDnD();
+    }
+
+    function attachDnD() {
+      const items = Array.from(el.list.querySelectorAll(".item"));
+      let dragIdx = null;
+
+      items.forEach((item, idx) => {
+        item.addEventListener("dragstart", (e) => {
+          if (locked) { e.preventDefault(); return; }
+          dragIdx = idx;
+          item.style.opacity = "0.5";
+          e.dataTransfer.effectAllowed = "move";
+        });
+
+        item.addEventListener("dragend", () => {
+          item.style.opacity = "1";
+        });
+
+        item.addEventListener("dragover", (e) => {
+          if (locked) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+        });
+
+        item.addEventListener("drop", (e) => {
+          if (locked) return;
+          e.preventDefault();
+
+          const dropIdx = items.indexOf(item);
+          if (dragIdx === null || dropIdx === dragIdx) return;
+
+          const moved = currentFive.splice(dragIdx, 1)[0];
+          currentFive.splice(dropIdx, 0, moved);
+
+          renderList();
+        });
+      });
+    }
+
+    function lockIn() {
+      if (currentFive.length !== 5) return;
+      locked = true;
+      el.lockBtn.disabled = true;
+
+      const pngUrl = renderPNG(currentFive);
+      el.downloadLink.href = pngUrl;
+
+      el.downloadArea.style.display = "block";
+      el.previewImg.src = pngUrl;
+      el.previewBox.style.display = "block";
+    }
+
+    function renderPNG(ranking) {
+      const canvas = el.canvas;
+      const ctx = canvas.getContext("2d");
+
+      // background
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#0b0b10";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // card
+      const pad = 80;
+      const x = pad, y = pad;
+      const w = canvas.width - pad * 2;
+      const h = canvas.height - pad * 2;
+
+      roundRect(ctx, x, y, w, h, 32);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+
+      // header
+      ctx.fillStyle = "#111111";
+      ctx.font = "900 58px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText("Green Day — Top 5", x + 60, y + 100);
+
+      const dateStr = new Date().toLocaleString();
+      ctx.fillStyle = "#666666";
+      ctx.font = "600 22px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText(dateStr, x + 60, y + 140);
+
+      // list rows
+      const startY = y + 220;
+      const rowH = 100;
+
+      ranking.forEach((name, i) => {
+        const ry = startY + i * rowH;
+
+        ctx.fillStyle = "#f3f4fb";
+        roundRect(ctx, x + 50, ry - 52, w - 100, 78, 18);
+        ctx.fill();
+
+        // number badge
+        ctx.fillStyle = "#111111";
+        roundRect(ctx, x + 75, ry - 38, 60, 60, 16);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 30px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+        ctx.fillText(String(i + 1), x + 95, ry + 6);
+
+        // title text
+        ctx.fillStyle = "#111111";
+        ctx.font = "750 34px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+        ctx.fillText(ellipsize(ctx, name, w - 260), x + 160, ry + 6);
+      });
+
+      // footer
+      ctx.strokeStyle = "#e7e7ef";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 60, y + h - 110);
+      ctx.lineTo(x + w - 60, y + h - 110);
+      ctx.stroke();
+
+      ctx.fillStyle = "#666666";
+      ctx.font = "700 20px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText("Generated with 5-Song Ranker", x + 60, y + h - 70);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function ellipsize(ctx, text, maxWidth) {
+      if (ctx.measureText(text).width <= maxWidth) return text;
+      let t = text;
+      while (t.length > 0 && ctx.measureText(t + "…").width > maxWidth) {
+        t = t.slice(0, -1);
+      }
+      return t + "…";
+    }
+
+    // events
+    el.pickBtn.addEventListener("click", pickFive);
+    el.lockBtn.addEventListener("click", lockIn);
+    el.resetBtn.addEventListener("click", resetAll);
+    document.getElementById("newFiveBtn").addEventListener("click", pickFive);
+
+    resetAll();
+  </script>
+</body>
+</html>
