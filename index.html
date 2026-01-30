@@ -406,17 +406,7 @@
       // Scribbles ONLY in margins (won't touch titles)
       drawMarginGrime(ctx, W, H, margin, listTop, rowH, ranking.length);
 
-      // Footer
-      const dateStr = new Date().toLocaleString();
-      ctx.fillStyle = "#111";
-      ctx.font = "700 22px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-      ctx.fillText("LOCKED IN:", margin, H - 88);
-      ctx.font = "600 22px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-      ctx.fillText(dateStr, margin + 140, H - 88);
-
-      ctx.fillStyle = "#333";
-      ctx.font = "700 18px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-      ctx.fillText("generated with 5-song ranker", margin, H - 52);
+   
 
       // Gentle vignette to keep vibe, not readability
       addVignette(ctx, W, H, 0.16);
