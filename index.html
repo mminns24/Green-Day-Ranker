@@ -49,7 +49,7 @@
     }
     .preview img { width: 100%; display:block; }
 
-    /* Mobile-friendly controls (shown on touch devices) */
+    /* Mobile-friendly controls */
     .moveBtns { display:none; gap: 8px; }
     .moveBtns button {
       padding: 8px 10px;
@@ -71,7 +71,7 @@
   <div class="wrap">
     <div class="card">
       <h1>Green Day — 5-Song Ranker</h1>
-      <p>Desktop: drag to reorder. Mobile: use ↑ / ↓ buttons. Then lock it in to download a Dookie-style flyer PNG.</p>
+      <p>Desktop: drag to reorder. Mobile: use ↑ / ↓ buttons. Then lock it in to download a flyer-style PNG.</p>
 
       <div class="row" style="margin-top:12px">
         <button id="pickBtn">Get 5 random songs</button>
@@ -93,7 +93,7 @@
 
       <div id="downloadArea" style="display:none; margin-top:14px;">
         <div class="row">
-          <a id="downloadLink" download="green-day-ranking-dookie-flyer.png"><button>Download PNG</button></a>
+          <a id="downloadLink" download="green-day-ranking.png"><button>Download PNG</button></a>
           <button id="newFiveBtn" class="secondary">Pick another 5</button>
         </div>
         <div class="preview" id="previewBox" style="display:none;">
@@ -106,76 +106,45 @@
   </div>
 
   <script>
-    // --- SONG LIST (album headers ignored) ---
     const RAW_SONGS = [
-      // 39/Smooth
       "Going to Pasalacqua","16","Road to Acceptance","Rest","Disappearing Boy","Only of You","The One I Want",
       "I Was There","Dry Ice",
-
-      // Kerplunk
       "2000 Light Years Away","One for the Razorbacks","Welcome to Paradise","Christie Road","Private Ale",
       "Dominated Love Slave","One of My Lies","80","Android","No One Knows","Who Wrote Holden Caulfield?",
       "Words I Might Have Ate","Sweet Children","Best Thing in Town",
-
-      // Dookie
       "Burnout","Having a Blast","Chump","Longview","Welcome to Paradise","Pulling Teeth","Basket Case","She",
       "Sassafras Roots","When I Come Around","Coming Clean","Emenius Sleepus","In the End","F.O.D.","All by Myself",
-
-      // Insomniac
       "Armatage Shanks","Brat","Stuck with Me","Geek Stink Breath","No Pride","Bab’s Uvula Who?","86","Panic Song",
       "Stuart and the Ave.","Brain Stew","Jaded","Westbound Sign","Tight Wad Hill","Walking Contradiction",
-
-      // Nimrod
       "Nice Guys Finish Last","Hitchin’ a Ride","The Grouch","Redundant","Scattered","All the Time","Worry Rock",
       "Platypus (I Hate You)","Uptight","Last Ride In","Jinx","Haushinka","Walking Alone","Reject","Take Back",
       "King for a Day","Good Riddance (Time of Your Life)","Prosthetic Head",
-
-      // Warning
       "Warning","Blood, Sex and Booze","Church on Sunday","Fashion Victim","Castaway","Misery","Deadbeat Holiday",
       "Hold On","Jackass","Waiting","Minority","Macy’s Day Parade",
-
-      // American Idiot
       "American Idiot","Jesus of Suburbia","Holiday","Boulevard of Broken Dreams","Are We the Waiting","St. Jimmy",
       "Give Me Novacaine","She’s a Rebel","Extraordinary Girl","Letterbomb","Wake Me Up When September Ends",
       "Homecoming","Whatsername",
-
-      // 21st Century Breakdown
       "Song of the Century","21st Century Breakdown","Know Your Enemy","¡Viva la Gloria!","Before the Lobotomy",
       "Christian’s Inferno","Last Night on Earth","East Jesus Nowhere","Peacemaker","Last of the American Girls",
       "Murder City","¿Viva la Gloria? (Little Girl)","Restless Heart Syndrome","Horseshoes and Handgrenades",
       "The Static Age","21 Guns","American Eulogy","See the Light",
-
-      // ¡Uno!
       "Nuclear Family","Stay the Night","Carpe Diem","Let Yourself Go","Kill the DJ","Fell for You","Loss of Control",
       "Troublemaker","Angel Blue","Sweet 16","Rusty James","Oh Love",
-
-      // ¡Dos!
       "See You Tonight","Fuck Time","Stop When the Red Lights Flash","Lazy Bones","Wild One","Makeout Party",
       "Stray Heart","Ashley","Baby Eyes","Lady Cobra","Nightlife","Wow! That’s Loud",
-
-      // ¡Tré!
       "Brutal Love","Missing You","8th Avenue Serenade","Drama Queen","X-Kid","Sex, Drugs & Violence",
       "A Little Boy Named Train","Amanda","Walk Away","Dirty Rotten Bastards","99 Revolutions","The Forgotten",
-
-      // Revolution Radio
       "Somewhere Now","Bang Bang","Revolution Radio","Say Goodbye","Outlaws","Bouncing Off the Wall",
       "Still Breathing","Youngblood","Too Dumb to Die","Troubled Times","Forever Now","Ordinary World",
-
-      // Father of All...
       "Father of All…","Fire, Ready, Aim","Oh Yeah!","Meet Me on the Roof","I Was a Teenage Teenager",
       "Stab You in the Heart","Sugar Youth","Junkies on a High","Take the Money and Crawl","Graffitia",
-
-      // Saviors
       "The American Dream Is Killing Me","Look Ma, No Brains!","Bobby Sox","One Eyed Bastard","Dilemma","1981",
       "Goodnight Adeline","Coma City","Corvette Summer","Suzie Chapstick","Strange Days Are Here to Stay",
       "Living in the ’20s","Father to a Son","Saviors","Fancy Sauce",
-
-      // Shenanigans
       "Suffocate","Desensitized","You Lied","Outsider","Don’t Want to Fall in Love","Scumbag","Tired of Waiting for You",
       "Rotting","Do Da Da","On the Wagon","Ha Ha You’re Dead"
     ];
 
-    // Deduplicate while preserving order
     const SONGS = (() => {
       const seen = new Set();
       const out = [];
@@ -189,7 +158,6 @@
       return out;
     })();
 
-    // state
     let pool = [];
     let currentFive = [];
     let locked = false;
@@ -198,7 +166,6 @@
       pickBtn: document.getElementById("pickBtn"),
       lockBtn: document.getElementById("lockBtn"),
       resetBtn: document.getElementById("resetBtn"),
-      newFiveBtn: document.getElementById("newFiveBtn"),
       list: document.getElementById("rankList"),
       countLabel: document.getElementById("countLabel"),
       poolLabel: document.getElementById("poolLabel"),
@@ -262,11 +229,10 @@
 
     function renderList() {
       el.list.innerHTML = "";
-
       currentFive.forEach((name, idx) => {
         const li = document.createElement("li");
         li.className = "item";
-        li.draggable = !isTouch; // only desktop-ish
+        li.draggable = !isTouch;
 
         const left = document.createElement("div");
         left.className = "left";
@@ -320,7 +286,6 @@
       if (!isTouch) attachDnD();
     }
 
-    // Desktop drag & drop
     function attachDnD() {
       const items = Array.from(el.list.querySelectorAll(".item"));
       let dragIdx = null;
@@ -333,9 +298,7 @@
           e.dataTransfer.effectAllowed = "move";
         });
 
-        item.addEventListener("dragend", () => {
-          item.style.opacity = "1";
-        });
+        item.addEventListener("dragend", () => item.style.opacity = "1");
 
         item.addEventListener("dragover", (e) => {
           if (locked) return;
@@ -346,10 +309,8 @@
         item.addEventListener("drop", (e) => {
           if (locked) return;
           e.preventDefault();
-
           const dropIdx = items.indexOf(item);
           if (dragIdx === null || dropIdx === dragIdx) return;
-
           const moved = currentFive.splice(dragIdx, 1)[0];
           currentFive.splice(dropIdx, 0, moved);
           renderList();
@@ -362,92 +323,90 @@
       locked = true;
       el.lockBtn.disabled = true;
 
-      const pngUrl = renderDookieFlyerPNG(currentFive);
+      const pngUrl = renderFlyerPNG(currentFive);
       el.downloadLink.href = pngUrl;
 
       el.downloadArea.style.display = "block";
       el.previewImg.src = pngUrl;
       el.previewBox.style.display = "block";
-      renderList(); // update disabled buttons
+      renderList();
     }
 
-    // ---- DOOKIE-ERA FLYER PNG ----
-    function renderDookieFlyerPNG(ranking) {
+    // ---- Flyer PNG: gritty margins, clean title + clean song rows ----
+    function renderFlyerPNG(ranking) {
       const canvas = el.canvas;
       const ctx = canvas.getContext("2d");
-
       const W = canvas.width, H = canvas.height;
 
-      // base background: warm paper
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "#efe1bf"; // aged paper
+
+      // Base paper
+      ctx.fillStyle = "#efe1bf";
       ctx.fillRect(0, 0, W, H);
 
-      // paper noise
-      addPaperNoise(ctx, W, H, 0.12);
+      // VERY LIGHT noise (safe)
+      addPaperNoise(ctx, W, H, 0.05);
 
-      // rough dark border + torn-ish edge effect
+      // Border (kept to edges)
       drawRoughBorder(ctx, W, H);
 
-      // headline block (red stamp vibe)
-      const margin = 90;
-      const headerY = 95;
+      const margin = 95;
 
-      // red stamp rectangle (slightly crooked)
+      // Header red stamp (still bold, but clean)
       ctx.save();
-      ctx.translate(W/2, headerY + 55);
-      ctx.rotate(-0.03);
-      ctx.translate(-W/2, -(headerY + 55));
+      ctx.translate(W/2, 165);
+      ctx.rotate(-0.02);
+      ctx.translate(-W/2, -165);
       ctx.fillStyle = "#b01313";
-      roughRectFill(ctx, margin, headerY, W - margin*2, 110, 14);
+      roughRectFill(ctx, margin, 110, W - margin*2, 120, 10);
       ctx.restore();
 
-      // headline text with “distressed” multi-pass
+      // Title text (NO "dookie style" wording)
       ctx.fillStyle = "#111";
-      ctx.font = "900 68px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-      distressedText(ctx, "TOP 5 (DOOKIE-STYLE)", margin + 28, headerY + 78, 3);
+      ctx.font = "900 74px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText("GREEN DAY — TOP 5", margin + 26, 192);
 
-      // subhead
+      // Subhead
       ctx.fillStyle = "#1a1a1a";
-      ctx.font = "800 32px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-      distressedText(ctx, "GREEN DAY SONGS", margin + 28, headerY + 150, 2);
+      ctx.font = "800 30px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText("ranked songs", margin + 28, 238);
 
-      // list area
-      const listTop = 310;
-      const rowH = 105;
+      // Song list: ultra readable, no scribbles in this zone
+      const listTop = 320;
+      const rowH = 112;
       const boxX = margin;
       const boxW = W - margin*2;
 
       for (let i = 0; i < ranking.length; i++) {
         const y = listTop + i * rowH;
 
-        // black “xerox” box
+        // dark outer box
         ctx.fillStyle = "#111";
-        roughRectFill(ctx, boxX, y, boxW, 86, 14);
+        roughRectFill(ctx, boxX, y, boxW, 88, 8);
 
-        // inner paper cutout
-        ctx.fillStyle = "#f7efda";
-        roughRectFill(ctx, boxX + 10, y + 10, boxW - 20, 66, 12);
+        // bright inner panel (high contrast)
+        ctx.fillStyle = "#fbf3de";
+        roughRectFill(ctx, boxX + 12, y + 12, boxW - 24, 64, 6);
 
-        // number stamp circle
+        // number badge
         ctx.fillStyle = "#111";
-        roughCircleFill(ctx, boxX + 55, y + 43, 30);
+        roughCircleFill(ctx, boxX + 60, y + 44, 28);
 
-        ctx.fillStyle = "#f7efda";
+        ctx.fillStyle = "#fbf3de";
         ctx.font = "900 30px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-        ctx.fillText(String(i + 1), boxX + 45, y + 54);
+        ctx.fillText(String(i + 1), boxX + 50, y + 55);
 
-        // song title (slightly jittered)
+        // title (clean draw; NO jitter over the actual song text)
         ctx.fillStyle = "#111";
-        ctx.font = "800 38px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-        const title = ellipsize(ctx, ranking[i], boxW - 150);
-        distressedText(ctx, title, boxX + 105, y + 56, 2);
+        ctx.font = "850 40px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+        const title = ellipsize(ctx, ranking[i], boxW - 170);
+        ctx.fillText(title, boxX + 115, y + 58);
       }
 
-      // scribbles / staple marks
-      drawScribbles(ctx, W, H);
+      // Scribbles ONLY in margins (won't touch titles)
+      drawMarginGrime(ctx, W, H, margin, listTop, rowH, ranking.length);
 
-      // footer
+      // Footer
       const dateStr = new Date().toLocaleString();
       ctx.fillStyle = "#111";
       ctx.font = "700 22px system-ui, -apple-system, Segoe UI, Roboto, Arial";
@@ -459,8 +418,8 @@
       ctx.font = "700 18px system-ui, -apple-system, Segoe UI, Roboto, Arial";
       ctx.fillText("generated with 5-song ranker", margin, H - 52);
 
-      // extra xerox grime overlay
-      addVignette(ctx, W, H);
+      // Gentle vignette to keep vibe, not readability
+      addVignette(ctx, W, H, 0.16);
 
       return canvas.toDataURL("image/png");
     }
@@ -468,73 +427,102 @@
     function ellipsize(ctx, text, maxWidth) {
       if (ctx.measureText(text).width <= maxWidth) return text;
       let t = text;
-      while (t.length > 0 && ctx.measureText(t + "…").width > maxWidth) {
-        t = t.slice(0, -1);
-      }
+      while (t.length > 0 && ctx.measureText(t + "…").width > maxWidth) t = t.slice(0, -1);
       return t + "…";
     }
 
-    // --- Flyer helpers ---
+    // ---- helpers ----
     function addPaperNoise(ctx, W, H, alpha) {
-      const img = ctx.getImageData(0, 0, W, H);
-      const d = img.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const n = (Math.random() * 50) | 0; // 0..49
-        d[i] = clamp(d[i] + n - 25);
-        d[i+1] = clamp(d[i+1] + n - 25);
-        d[i+2] = clamp(d[i+2] + n - 25);
-        // alpha keep
-      }
-      ctx.putImageData(img, 0, 0);
+      // light grain
+      ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = "#000";
-      for (let k = 0; k < 1800; k++) {
+      for (let k = 0; k < 700; k++) {
         const x = Math.random() * W;
         const y = Math.random() * H;
-        const r = Math.random() * 1.8;
+        const r = Math.random() * 1.4;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI*2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
-    function addVignette(ctx, W, H) {
-      const g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.15, W/2, H/2, Math.max(W,H)*0.65);
+    function addVignette(ctx, W, H, strength) {
+      const g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.2, W/2, H/2, Math.max(W,H)*0.7);
       g.addColorStop(0, "rgba(0,0,0,0)");
-      g.addColorStop(1, "rgba(0,0,0,0.22)");
+      g.addColorStop(1, `rgba(0,0,0,${strength})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
 
     function drawRoughBorder(ctx, W, H) {
       ctx.save();
-      ctx.globalAlpha = 0.85;
-      ctx.fillStyle = "#0e0e0e";
-      // a few passes for roughness
-      for (let i=0;i<3;i++){
-        const inset = 18 + i*8;
-        roughRectStroke(ctx, inset, inset, W-inset*2, H-inset*2, 22, 6);
+      ctx.globalAlpha = 0.8;
+      for (let i=0;i<2;i++){
+        const inset = 18 + i*10;
+        roughRectStroke(ctx, inset, inset, W-inset*2, H-inset*2, 18, 6);
+      }
+      ctx.restore();
+    }
+
+    function drawMarginGrime(ctx, W, H, margin, listTop, rowH, count) {
+      // Keep all marks OUTSIDE the list rectangle:
+      const listY1 = listTop - 20;
+      const listY2 = listTop + rowH*count + 30;
+      const listX1 = margin - 10;
+      const listX2 = W - margin + 10;
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.lineWidth = 3;
+
+      // corner staple dots
+      const corners = [[55,70],[W-70,80],[W-85,H-85],[70,H-70]];
+      for (const p of corners) {
+        for (let i=0;i<5;i++){
+          ctx.beginPath();
+          ctx.arc(p[0] + rand(-6,6), p[1] + rand(-6,6), rand(2,4), 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+
+      // scribble lines in top margin
+      ctx.beginPath();
+      let x = 90, y = 285;
+      ctx.moveTo(x,y);
+      for (let i=0;i<18;i++){
+        x += 55;
+        y += Math.sin(i/2)*6 + rand(-4,4);
+        ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+
+      // random X marks ONLY in margins (reject if inside list zone)
+      for (let i=0;i<10;i++){
+        const px = rand(60, W-60);
+        const py = rand(120, H-120);
+        if (px > listX1 && px < listX2 && py > listY1 && py < listY2) continue; // keep out
+        ctx.beginPath();
+        ctx.moveTo(px-10, py-10); ctx.lineTo(px+10, py+10);
+        ctx.moveTo(px+10, py-10); ctx.lineTo(px-10, py+10);
+        ctx.stroke();
       }
       ctx.restore();
     }
 
     function roughRectFill(ctx, x, y, w, h, jitter) {
       ctx.beginPath();
-      const steps = 18;
-      const pts = [
-        [x, y],[x+w, y],[x+w, y+h],[x, y+h]
-      ];
-      let cx = pts[0][0], cy = pts[0][1];
-      ctx.moveTo(cx + rand(-jitter,jitter), cy + rand(-jitter,jitter));
+      const steps = 16;
+      const pts = [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+      ctx.moveTo(x + rand(-jitter,jitter), y + rand(-jitter,jitter));
       for (let p = 0; p < 4; p++) {
         const [sx, sy] = pts[p];
         const [ex, ey] = pts[(p+1)%4];
         for (let i = 1; i <= steps; i++) {
           const t = i/steps;
-          const nx = sx + (ex - sx)*t + rand(-jitter, jitter);
-          const ny = sy + (ey - sy)*t + rand(-jitter, jitter);
-          ctx.lineTo(nx, ny);
+          ctx.lineTo(sx + (ex-sx)*t + rand(-jitter,jitter), sy + (ey-sy)*t + rand(-jitter,jitter));
         }
       }
       ctx.closePath();
@@ -547,7 +535,7 @@
       ctx.strokeStyle = "#111";
       ctx.globalAlpha = 0.55;
       ctx.beginPath();
-      const steps = 22;
+      const steps = 18;
       const pts = [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
       ctx.moveTo(x + rand(-jitter,jitter), y + rand(-jitter,jitter));
       for (let p=0;p<4;p++){
@@ -565,72 +553,19 @@
 
     function roughCircleFill(ctx, cx, cy, r) {
       ctx.beginPath();
-      const steps = 26;
+      const steps = 24;
       for (let i=0;i<=steps;i++){
-        const a = (i/steps) * Math.PI * 2;
-        const rr = r + rand(-2.2, 2.2);
+        const a = (i/steps)*Math.PI*2;
+        const rr = r + rand(-1.8, 1.8);
         const x = cx + Math.cos(a)*rr;
         const y = cy + Math.sin(a)*rr;
-        if (i===0) ctx.moveTo(x,y);
-        else ctx.lineTo(x,y);
+        if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
       }
       ctx.closePath();
       ctx.fill();
     }
 
-    function distressedText(ctx, text, x, y, passes) {
-      // draw main
-      ctx.fillText(text, x, y);
-      // extra jitter passes to feel “xerox”
-      for (let i=0;i<passes;i++){
-        ctx.globalAlpha = 0.25;
-        ctx.fillText(text, x + rand(-2.2,2.2), y + rand(-1.8,1.8));
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    function drawScribbles(ctx, W, H) {
-      ctx.save();
-      ctx.strokeStyle = "rgba(0,0,0,0.45)";
-      ctx.lineWidth = 3;
-
-      // staple-ish dots
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      for (const p of [[80,90],[W-90,110],[W-110,H-120],[95,H-95]]) {
-        for (let i=0;i<5;i++){
-          ctx.beginPath();
-          ctx.arc(p[0] + rand(-6,6), p[1] + rand(-6,6), rand(2,4), 0, Math.PI*2);
-          ctx.fill();
-        }
-      }
-
-      // messy scribble line
-      ctx.beginPath();
-      let x = 110, y = H - 170;
-      ctx.moveTo(x,y);
-      for (let i=0;i<40;i++){
-        x += 28;
-        y += Math.sin(i/2) * 8 + rand(-6,6);
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // little “X” marks
-      ctx.lineWidth = 4;
-      for (let i=0;i<7;i++){
-        const px = rand(120, W-120);
-        const py = rand(190, H-220);
-        ctx.beginPath();
-        ctx.moveTo(px-10, py-10); ctx.lineTo(px+10, py+10);
-        ctx.moveTo(px+10, py-10); ctx.lineTo(px-10, py+10);
-        ctx.stroke();
-      }
-
-      ctx.restore();
-    }
-
     function rand(a,b){ return a + Math.random()*(b-a); }
-    function clamp(v){ return Math.max(0, Math.min(255, v)); }
 
     // events
     el.pickBtn.addEventListener("click", pickFive);
